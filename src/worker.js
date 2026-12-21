@@ -267,6 +267,22 @@ async function api(req, env, url) {
     });
   }
 
+  // Eliminar mi cuenta: borra mis intercambios (con sus participantes), sesiones y usuario.
+  if (a === 'my' && b === 'account' && !c && m === 'DELETE') {
+    const user = await sessionUser(req, env);
+    if (!user) fail(401, 'Inicia sesión.');
+    sameOrigin(req, url);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM participants WHERE event_id IN (SELECT id FROM events WHERE owner_id = ?)').bind(user.id),
+      env.DB.prepare('DELETE FROM events WHERE owner_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+    ]);
+    return new Response(JSON.stringify({ ok: true }), {
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'set-cookie': cookie(SESSION_COOKIE, '', { maxAge: 0 }) },
+    });
+  }
+
   // Crear intercambio: con Google configurado exige sesión y queda en tu cuenta.
   if (a === 'events' && !b && m === 'POST') {
     const user = await sessionUser(req, env);

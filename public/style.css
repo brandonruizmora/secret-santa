@@ -163,3 +163,12 @@ dialog{border:0;border-radius:18px;padding:22px;width:min(560px,calc(100% - 32px
 dialog::backdrop{background:#0008}
 dialog textarea{margin-top:10px;min-height:120px;font-size:15px}
 dialog .row{justify-content:flex-end;margin-top:16px}
+
+/* Páginas legales */
+.doc{max-width:72ch}
+.doc h2{font-size:26px;margin:34px 0 8px}
+.doc ul{padding-left:1.2em}.doc li{margin:.3em 0}
+.doc table{border-collapse:collapse;width:100%;font-size:15px}
+.doc td,.doc th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+.hero.slim .wrap{display:block}

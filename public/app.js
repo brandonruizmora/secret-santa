@@ -270,7 +270,14 @@ async function viewHome() {
     ${legacy.length && SESSION.user ? `<div class="sec"><h3>Creados con enlace en este dispositivo</h3><p class="mute small">Ábrelos y pulsa «Vincular a mi cuenta» para tenerlos aquí.</p><div class="mine-list">${legacy.map(x => `<a href="/admin#${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>Vincular</span></a>`).join('')}</div></div>` : ''}
     ${!SESSION.user && legacy.length ? `<div class="sec"><h3>Organizas</h3><div class="mine-list">${legacy.map(x => `<a href="/admin#${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>Organizas</span></a>`).join('')}</div></div>` : ''}
     ${events && events.length ? '' : steps}
-    ${partList}`);
+    ${partList}
+    ${SESSION.user ? `<div class="sec"><h3>Tu cuenta</h3><p class="mute small">Entraste como ${esc(SESSION.user.email)}. Al eliminar tu cuenta se borran todos tus intercambios, con sus participantes y listas de deseos.</p><button type="button" class="danger" id="del-acct">Eliminar mi cuenta</button></div>` : ''}`);
+  const da = $('#del-acct');
+  if (da) da.onclick = async () => {
+    if (!(await dialog({ title: '¿Eliminar tu cuenta?', text: `Se borran ${events?.length || 0} intercambio(s) con todos sus participantes, listas y sorteos. Los enlaces dejarán de funcionar. No se puede deshacer.`, ok: 'Eliminar todo' }))) return;
+    try { await api('my/account', { method: 'DELETE' }); mine.drop(x => x.kind === 'admin'); location.href = '/'; }
+    catch (err) { dialog({ title: 'No se pudo', text: err.message, cancel: false }); }
+  };
   $('#create').addEventListener('submit', async e => {
     e.preventDefault();
     const name = $('#c-name').value.trim(); if (!name) return;

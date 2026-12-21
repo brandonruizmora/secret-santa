@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidad · Secret Santa</title>
+<meta name="description" content="Qué datos guarda Secret Santa, para qué se usan y cómo eliminarlos.">
+<meta name="theme-color" content="#b3122e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero band slim">
+  <div class="wrap topbar"><a class="brand" href="/">Secret Santa</a></div>
+  <div class="wrap"><h1>Política de privacidad</h1><p class="meta">Última actualización: 20 de diciembre de 2026</p></div>
+</header>
+
+<main class="band"><article class="wrap doc">
+  <p><b>En resumen:</b> guardamos solo lo necesario para organizar tu intercambio, no vendemos ni compartimos tus datos con fines comerciales, no hay publicidad ni analítica de terceros, y puedes borrar todo cuando quieras.</p>
+
+  <h2>Quién es responsable</h2>
+  <p>Secret Santa (<a href="https://secret-santa.intercambios.workers.dev">secret-santa.intercambios.workers.dev</a>) es un proyecto personal operado por Brandon Ruiz. Contacto: <a href="mailto:brandon.lee.ruiz.117@gmail.com">brandon.lee.ruiz.117@gmail.com</a>.</p>
+
+  <h2>Qué datos guardamos</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Quién</th><th>Datos</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td>Organizadores que entran con Google</td><td>Nombre, correo electrónico y el identificador de tu cuenta de Google</td><td>Identificarte y mostrarte tus intercambios</td></tr>
+      <tr><td>Organizadores</td><td>Datos del intercambio: nombre, fecha, lugar, presupuesto, reglas, campos y colores</td><td>Mostrarlos a los participantes</td></tr>
+      <tr><td>Participantes</td><td>Nombre, contacto opcional, color y lo que escribas en tu lista de deseos</td><td>Que tu amigo secreto sepa qué regalarte y el organizador pueda avisarte</td></tr>
+      <tr><td>Sorteo</td><td>A quién le regala cada participante</td><td>Mostrárselo solo a esa persona en su enlace personal</td></tr>
+    </tbody>
+  </table></div>
+  <p>Los participantes no necesitan cuenta. Su acceso es un enlace personal secreto; en nuestra base solo guardamos un resumen cifrado (hash SHA-256) de ese enlace, nunca el enlace en sí.</p>
+
+  <h2>Inicio de sesión con Google</h2>
+  <p>Solo pedimos los permisos básicos <code>openid</code>, <code>email</code> y <code>profile</code>. No accedemos a tu correo, contactos, archivos ni a ningún otro dato de tu cuenta de Google, y no guardamos los tokens de acceso de Google: solo usamos la respuesta del inicio de sesión para saber quién eres.</p>
+  <p>El uso y la transferencia de la información recibida de las API de Google se ajustan a la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos del Usuario de los Servicios de las API de Google</a>, incluidos los requisitos de uso limitado.</p>
+
+  <h2>Quién puede ver qué</h2>
+  <ul>
+    <li><b>Cualquiera con el enlace de invitación</b> ve los datos del intercambio y los nombres de quienes se anotaron.</li>
+    <li><b>El organizador</b> ve a los participantes, su contacto y sus listas de deseos, pero la aplicación nunca le muestra quién le regala a quién.</li>
+    <li><b>Cada participante</b> ve su propia información y, después del sorteo, el nombre y la lista de deseos de la persona a quien le regala (sin su contacto).</li>
+    <li><b>El operador del servicio</b> tiene acceso técnico a la base de datos. Solo la consultará para resolver problemas que tú pidas o cuando la ley lo exija.</li>
+  </ul>
+
+  <h2>Cookies y almacenamiento en tu dispositivo</h2>
+  <ul>
+    <li><code>ss_session</code>: mantiene abierta la sesión del organizador durante 30 días. Es necesaria para el inicio de sesión.</li>
+    <li><code>ss_oauth</code>: protege el inicio de sesión con Google; dura 10 minutos.</li>
+    <li>El navegador guarda localmente (<code>localStorage</code>) la lista de intercambios que abriste en ese dispositivo, para que puedas volver a ellos. No se envía a nadie.</li>
+  </ul>
+  <p>No usamos cookies de publicidad ni de seguimiento.</p>
+
+  <h2>Proveedores</h2>
+  <ul>
+    <li><b>Cloudflare</b> aloja la aplicación y la base de datos (región de Norteamérica) y conserva registros técnicos temporales de las solicitudes, como la dirección IP, para operar y proteger el servicio.</li>
+    <li><b>Google</b> procesa el inicio de sesión de los organizadores y sirve las tipografías de la página (Google Fonts), por lo que tu navegador se conecta a sus servidores.</li>
+  </ul>
+
+  <h2>Cuánto tiempo guardamos los datos</h2>
+  <ul>
+    <li>Un intercambio y todos sus datos se conservan hasta que el organizador lo elimina.</li>
+    <li>Si el organizador quita a un participante, se borran su nombre y su lista de deseos.</li>
+    <li>Tu cuenta de organizador se conserva hasta que la eliminas. Al hacerlo se borran también todos tus intercambios.</li>
+    <li>Las sesiones vencen a los 30 días.</li>
+  </ul>
+
+  <h2>Tus derechos</h2>
+  <ul>
+    <li><b>Corregir:</b> los participantes pueden editar su información en cualquier momento con su enlace personal.</li>
+    <li><b>Eliminar:</b> el organizador puede borrar un intercambio o a un participante desde su panel, y eliminar su cuenta en «Mis intercambios → Eliminar mi cuenta». Los participantes pueden pedir al organizador que los quite.</li>
+    <li><b>Acceder u otras solicitudes:</b> escríbenos a <a href="mailto:brandon.lee.ruiz.117@gmail.com">brandon.lee.ruiz.117@gmail.com</a> y responderemos lo antes posible.</li>
+  </ul>
+
+  <h2>Menores de edad</h2>
+  <p>El servicio no está dirigido a menores de 13 años. Si un organizador anota a un menor (por ejemplo, en un intercambio familiar), lo hace bajo la responsabilidad de su madre, padre o tutor.</p>
+
+  <h2>Cambios</h2>
+  <p>Si cambiamos esta política, actualizaremos la fecha de arriba. Los cambios importantes se indicarán en esta página.</p>
+  <p><a href="/terminos">Términos de uso</a> · <a href="/">Volver al inicio</a></p>
+</article></main>
+</body>
+</html>

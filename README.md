@@ -68,7 +68,7 @@ Queda en `https://secret-santa.<tu-subdominio>.workers.dev`. Se puede añadir un
 src/worker.js        API (/api/*) y entrega de archivos
 src/lib.js           validación y algoritmo del sorteo (probado con node --test)
 migrations/          esquema D1 (0001 base, 0002 usuarios y sesiones)
-public/              index.html, app.js, style.css, _headers (CSP)
+public/              index.html, app.js, style.css, privacidad.html, terminos.html, _headers (CSP)
 test/                pruebas unitarias
 claude-artifact/     primera versión (página de Claude, requería cuenta)
 ```
