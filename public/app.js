@@ -154,7 +154,7 @@ function wishView(fields, answers) {
     let body = '';
     if (f.type === 'text' || f.type === 'choice') body = `<p style="margin:0;white-space:pre-wrap">${esc(v)}</p>`;
     else if (f.type === 'colors') body = `<div class="sws">${v.map(c => swatch(c)).join('')}</div>`;
-    else body = `<div class="chips">${v.map(t => `<span class="chip">${linkOr(t)}</span>`).join('')}</div>`;
+    else body = `<div class="chips">${v.map(t => `<span class="chip"><span>${linkOr(t)}</span></span>`).join('')}</div>`;
     return `<div class="wf"><span class="fl">${esc(f.label)}</span>${body}</div>`;
   }).join('');
   return out ? `<div class="wish ro">${out}</div>` : '';
@@ -176,7 +176,7 @@ function wishEditor(box, fields, answers, onChange) {
         <label class="addc">Otro color<input type="color" data-k="pick" value="#c0392b" aria-label="Elegir otro color"></label></div>`;
     }
     const ls = Array.isArray(v) ? v : [];
-    return head + `<div class="chips" data-chips>${ls.map((t, i) => `<span class="chip">${linkOr(t)}<button type="button" data-a="rm" data-v="${i}" aria-label="Quitar ${esc(t)}">×</button></span>`).join('')}</div>
+    return head + `<div class="chips" data-chips>${ls.map((t, i) => `<span class="chip"><span>${linkOr(t)}</span><button type="button" data-a="rm" data-v="${i}" aria-label="Quitar ${esc(t)}">×</button></span>`).join('')}</div>
       <div class="adder"><input id="${esc(id)}" data-k="add" placeholder="Escribe y pulsa Agregar" enterkeyhint="done" autocomplete="off"><button type="button" data-a="add">Agregar</button></div>`;
   };
   const draw = () => { box.innerHTML = `<div class="wish">${fields.map(f => `<div class="wf" data-f="${esc(f.id)}">${fieldHtml(f)}</div>`).join('')}</div>`; };
@@ -418,8 +418,8 @@ async function viewMe(token) {
       if (!state.name.trim()) return status('Tu nombre no puede quedar vacío.');
       const snap = structuredClone(state);
       saving = saving.then(() => api('me', { method: 'PUT', token, body: snap }))
-        .then(() => status('Guardado'))
-        .catch(e => status('No se guardó: ' + e.message));
+        .then(() => { status('Guardado'); toast('✓ Cambios guardados'); })
+        .catch(e => { status('No se guardó: ' + e.message); toast('No se guardó: ' + e.message); });
     }, 700);
   };
   $('#me-name').addEventListener('input', e => { state.name = e.target.value; queue(); });
@@ -487,8 +487,8 @@ async function viewAdmin(auth) {
       if (!cfg.name.trim()) return saveState('El intercambio necesita un nombre.');
       const snap = structuredClone(cfg);
       cfgChain = cfgChain.then(() => A('admin/config', { method: 'PUT', body: { config: snap } }))
-        .then(r => { D.event.config = r.config; saveState('Guardado'); })
-        .catch(e => saveState('No se guardó: ' + e.message));
+        .then(r => { D.event.config = r.config; saveState('Guardado'); toast('✓ Cambios guardados'); })
+        .catch(e => { saveState('No se guardó: ' + e.message); toast('No se guardó: ' + e.message); });
     }, ms);
   };
 
