@@ -18,6 +18,6 @@
     }
   ],
   // GOOGLE_CLIENT_ID no es secreto. GOOGLE_CLIENT_SECRET se guarda con: npx wrangler secret put GOOGLE_CLIENT_SECRET
-  "vars": { "GOOGLE_CLIENT_ID": "" },
+  "vars": { "GOOGLE_CLIENT_ID": "887720677735-tgj3hpsgfituhr18mdo3sdd01ltru3hk.apps.googleusercontent.com" },
   "observability": { "enabled": true }
 }
