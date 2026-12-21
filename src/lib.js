@@ -152,3 +152,43 @@ export function solve(ids, ex, { noRecip = true, oneChain = false } = {}) {
   };
   return bt(0) ? res : null;
 }
+
+// ---------- autenticación (organizador con Google) ----------
+
+/** Lee una cookie por nombre. */
+export function getCookie(header, name) {
+  for (const part of String(header || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return '';
+}
+
+/** Solo rutas internas como destino después del login (evita redirecciones abiertas). */
+export function safeNext(next) {
+  return typeof next === 'string' && /^\/(?![/\\])[\w\-./#?=&%]*$/.test(next) && next.length < 300 ? next : '/';
+}
+
+const b64urlDecode = s => {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  return decodeURIComponent(escape(atob(s + '='.repeat((4 - (s.length % 4)) % 4))));
+};
+
+/**
+ * Valida los claims del id_token que Google devolvió directamente en el
+ * intercambio de código (canal TLS autenticado con client_secret, por eso
+ * no hace falta verificar la firma; ver la guía OpenID Connect de Google).
+ */
+export function readGoogleIdToken(idToken, clientId, nowSec = Math.floor(Date.now() / 1000)) {
+  const parts = String(idToken || '').split('.');
+  if (parts.length !== 3) throw new Error('id_token mal formado');
+  let c;
+  try { c = JSON.parse(b64urlDecode(parts[1])); } catch { throw new Error('id_token ilegible'); }
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(c.iss)) throw new Error('emisor inválido');
+  const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
+  if (!aud.includes(clientId)) throw new Error('audiencia inválida');
+  if (typeof c.exp !== 'number' || c.exp < nowSec - 60) throw new Error('id_token vencido');
+  if (!c.sub || !c.email) throw new Error('faltan datos de la cuenta');
+  if (c.email_verified === false || c.email_verified === 'false') throw new Error('correo sin verificar');
+  return { sub: String(c.sub), email: String(c.email).slice(0, 200), name: String(c.name || c.given_name || '').slice(0, 100) };
+}

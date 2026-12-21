@@ -76,7 +76,7 @@ async function api(path, { method = 'GET', token, body } = {}) {
   if (token) headers.authorization = 'Bearer ' + token;
   if (body) headers['content-type'] = 'application/json';
   let r;
-  try { r = await fetch('/api/' + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+  try { r = await fetch('/api/' + path, { method, headers, credentials: 'same-origin', body: body ? JSON.stringify(body) : undefined }); }
   catch { throw new Error('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error || 'Error ' + r.status); e.status = r.status; throw e; }
@@ -95,6 +95,22 @@ const origin = location.origin;
 const inviteUrl = id => `${origin}/i/${id}`;
 const meUrl = t => `${origin}/yo#${t}`;
 const adminUrl = t => `${origin}/admin#${t}`;
+
+// ---------- sesión del organizador (Google) ----------
+let SESSION = { user: null, google: false };
+const loginUrl = (next = location.pathname + location.hash) => `/auth/google?next=${encodeURIComponent(next)}`;
+const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const googleBtn = (next, label = 'Continuar con Google') => `<a class="gbtn" href="${esc(loginUrl(next))}">${G_LOGO}${esc(label)}</a>`;
+async function loadSession() { try { SESSION = await api('session'); } catch { /* sin sesión */ } }
+function renderAcct(show = true) {
+  const el = $('#acct');
+  if (!show || !SESSION.google) { el.innerHTML = ''; return; }
+  el.innerHTML = SESSION.user
+    ? `<span>${esc(SESSION.user.name || SESSION.user.email)}</span><a href="/">Mis intercambios</a><button type="button" id="logout">Salir</button>`
+    : `<a href="${esc(loginUrl())}">Entrar con Google</a>`;
+  const lo = $('#logout');
+  if (lo) lo.onclick = async () => { try { await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch { /* */ } location.href = '/'; };
+}
 
 // ---------- aspecto ----------
 function applyPalette(c) {
@@ -208,36 +224,66 @@ function bindAvPicker(box, get, set) {
 const linkBox = (id, url, label) => `<div class="link"><input id="${id}" value="${esc(url)}" readonly aria-label="${esc(label)}"><button type="button" class="btn" data-copy="${id}">Copiar</button></div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) copy($('#' + b.dataset.copy).value); });
 
-// ================= INICIO =================
-function viewHome() {
+// ================= INICIO / MIS INTERCAMBIOS =================
+async function viewHome() {
   applyPalette(null);
-  const l = mine.all();
-  main(`
-    <h2>Crea tu intercambio</h2>
-    <p class="mute">Te damos un enlace de invitación para mandar por WhatsApp. Cada quien se anota y llena su propia lista de deseos, sin crear cuenta.</p>
-    <form class="create" id="create">
-      <input id="c-name" placeholder="Nombre: Intercambio navideño de la familia" aria-label="Nombre del intercambio" maxlength="100" required>
-      <button class="btn big" type="submit">Crear intercambio</button>
-    </form>
-    <p class="mute small" id="c-msg" role="status"></p>
-    <div class="steps">
-      <div class="step"><b>Invita con un enlace</b>Mándalo al grupo. Nadie necesita cuenta ni contraseña.</div>
+  renderAcct();
+  const q = new URLSearchParams(location.search).get('login');
+  if (q === 'error') toast('No se pudo iniciar sesión con Google. Intenta de nuevo.');
+  if (q) history.replaceState(null, '', '/');
+  const parts = mine.all().filter(x => x.kind === 'me');
+  const legacy = mine.all().filter(x => x.kind === 'admin');
+  const steps = `<div class="steps">
+      <div class="step"><b>Invita con un enlace</b>Mándalo al grupo. Los participantes no necesitan cuenta.</div>
       <div class="step"><b>Cada quien llena su lista</b>Ideas de regalo, colores favoritos, tallas y lo que tú agregues.</div>
       <div class="step"><b>Haz el sorteo</b>Respeta parejas y restricciones. Nadie ve los pares, ni tú.</div>
       <div class="step"><b>Descubren su amigo secreto</b>Cada uno lo ve en su enlace personal, con la lista de deseos de esa persona.</div>
-    </div>
-    ${l.length ? `<div class="sec"><h3>En este dispositivo</h3><div class="mine-list">${l.map(x => `<a href="${x.kind === 'admin' ? '/admin#' : '/yo#'}${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>${x.kind === 'admin' ? 'Organizas' : 'Participas como ' + esc(x.who || '')}</span></a>`).join('')}</div></div>` : ''}
-  `);
+    </div>`;
+  const partList = parts.length ? `<div class="sec"><h3>Participas en</h3><div class="mine-list">${parts.map(x => `<a href="/yo#${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>como ${esc(x.who || '')}</span></a>`).join('')}</div></div>` : '';
+  const createForm = `<form class="create" id="create">
+      <input id="c-name" placeholder="Nombre: Intercambio navideño de la familia" aria-label="Nombre del intercambio" maxlength="100" required>
+      <button class="btn big" type="submit">Crear intercambio</button>
+    </form><p class="mute small" id="c-msg" role="status"></p>`;
+
+  // Google configurado y sin sesión: pedir login para organizar.
+  if (SESSION.google && !SESSION.user) {
+    main(`<h2>Organiza tu intercambio</h2>
+      <p class="mute">Entra con tu cuenta de Google para crear intercambios y administrarlos desde cualquier dispositivo. Los participantes no necesitan cuenta: solo un enlace.</p>
+      <div style="margin-top:18px">${googleBtn('/')}</div>
+      ${steps}${partList}
+      ${legacy.length ? `<div class="sec"><h3>Organizados con enlace en este dispositivo</h3><p class="mute small">Entra con Google y ábrelos para vincularlos a tu cuenta.</p><div class="mine-list">${legacy.map(x => `<a href="/admin#${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>Organizas</span></a>`).join('')}</div></div>` : ''}`);
+    return;
+  }
+
+  let events = null;
+  if (SESSION.user) { try { events = (await api('my/events')).events; } catch { events = []; } }
+  const card = e => {
+    const p = e.palette === 'custom' ? (e.custom || []).map(hex) : (PALS[e.palette] || PALS.clasico)[1];
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.test(e.date || '') ? dateText({ date: e.date }) : '';
+    return `<a class="evc" href="/panel/${esc(e.id)}" style="--e1:${p[0]};--eo:${lum(p[0]) > 0.45 ? '#1d1416' : '#fff'}"><div class="top"><b>${esc(e.name)}</b>${esc(d || 'Sin fecha')}</div><div class="bot"><span>${e.count} participante${e.count === 1 ? '' : 's'}</span><span>${esc(STATUS[e.status] || '')}</span></div></a>`;
+  };
+  main(`
+    <h2>${SESSION.user ? 'Mis intercambios' : 'Crea tu intercambio'}</h2>
+    <p class="mute">Te damos un enlace de invitación para mandar por WhatsApp. Cada quien se anota y llena su propia lista de deseos, sin crear cuenta.</p>
+    ${createForm}
+    ${events ? (events.length ? `<div class="evlist">${events.map(card).join('')}</div>` : '<div class="empty" style="margin-top:18px"><h3>Aún no tienes intercambios</h3><p class="mute">Ponle nombre arriba y crea el primero.</p></div>') : ''}
+    ${legacy.length && SESSION.user ? `<div class="sec"><h3>Creados con enlace en este dispositivo</h3><p class="mute small">Ábrelos y pulsa «Vincular a mi cuenta» para tenerlos aquí.</p><div class="mine-list">${legacy.map(x => `<a href="/admin#${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>Vincular</span></a>`).join('')}</div></div>` : ''}
+    ${!SESSION.user && legacy.length ? `<div class="sec"><h3>Organizas</h3><div class="mine-list">${legacy.map(x => `<a href="/admin#${esc(x.token)}"><b>${esc(x.name || 'Intercambio')}</b><span>Organizas</span></a>`).join('')}</div></div>` : ''}
+    ${events && events.length ? '' : steps}
+    ${partList}`);
   $('#create').addEventListener('submit', async e => {
     e.preventDefault();
     const name = $('#c-name').value.trim(); if (!name) return;
     const b = e.submitter; b.disabled = true; $('#c-msg').textContent = 'Creando…';
     try {
       const r = await api('events', { method: 'POST', body: { config: { name, msg: DEF_MSG, noRecip: true } } });
-      mine.add({ kind: 'admin', eventId: r.id, token: r.adminToken, name });
       try { sessionStorage.setItem('ss-new', r.id); } catch { /* */ }
-      location.href = adminUrl(r.adminToken);
-    } catch (err) { $('#c-msg').textContent = err.message; b.disabled = false; }
+      if (r.owned) location.href = `/panel/${r.id}`;
+      else { mine.add({ kind: 'admin', eventId: r.id, token: r.adminToken, name }); location.href = adminUrl(r.adminToken); }
+    } catch (err) {
+      if (err.status === 401) { location.href = loginUrl('/'); return; }
+      $('#c-msg').textContent = err.message; b.disabled = false;
+    }
   });
 }
 
@@ -375,20 +421,39 @@ async function viewMe(token) {
 }
 
 // ================= ORGANIZADOR =================
-async function viewAdmin(token) {
-  if (!token) return fatal('Falta el enlace de organizador', 'Abre el enlace que recibiste al crear el intercambio.');
+// auth = { token } (enlace de organizador) o { eventId } (sesión de Google)
+async function viewAdmin(auth) {
+  const token = auth.token || '';
+  if (!token && !auth.eventId) return fatal('Falta el enlace de organizador', 'Abre el enlace que recibiste al crear el intercambio.');
+  const A = (path, opts = {}) => api(auth.eventId ? `${path}${path.includes('?') ? '&' : '?'}event=${encodeURIComponent(auth.eventId)}` : path, { ...opts, token: token || undefined });
+  renderAcct();
   let D;
-  try { D = await api('admin', { token }); }
-  catch (e) { if (e.status === 403) mine.drop(x => x.token === token); return fatal('Este enlace de organizador no funciona', e.message); }
+  try { D = await A('admin', {}); }
+  catch (e) {
+    if (e.status === 401) { location.href = loginUrl(); return; }
+    if (e.status === 403 && token) mine.drop(x => x.token === token);
+    return fatal(token ? 'Este enlace de organizador no funciona' : 'No encontramos este intercambio en tu cuenta', e.message);
+  }
   let cfg = structuredClone(D.event.config);
-  mine.add({ kind: 'admin', eventId: D.event.id, token, name: cfg.name });
+  if (token) {
+    // Si ya es mío y tengo sesión, mejor usar el panel con cuenta.
+    if (D.ownership === 'mine') { mine.drop(x => x.token === token); location.replace(`/panel/${D.event.id}`); return; }
+    mine.add({ kind: 'admin', eventId: D.event.id, token, name: cfg.name });
+  }
+  const claimBanner = () => {
+    if (!token || !SESSION.google || D.ownership === 'mine') return '';
+    if (D.ownership === 'other') return '<div class="note">Este intercambio está vinculado a otra cuenta de Google. Puedes administrarlo con este enlace.</div>';
+    return SESSION.user
+      ? `<div class="note ok row" style="justify-content:space-between"><span><b>Guárdalo en tu cuenta</b> para administrarlo desde cualquier dispositivo sin este enlace.</span><button type="button" class="btn" id="claim">Vincular a mi cuenta</button></div>`
+      : `<div class="note row" style="justify-content:space-between"><span>Entra con Google para guardar este intercambio en tu cuenta.</span>${googleBtn(location.pathname + location.hash, 'Entrar con Google')}</div>`;
+  };
   let isNew = false;
   try { isNew = sessionStorage.getItem('ss-new') === D.event.id; sessionStorage.removeItem('ss-new'); } catch { /* */ }
   let tab = 'personas';
   try { tab = sessionStorage.getItem('ss-tab') || tab; } catch { /* */ }
   const openEx = new Set();
 
-  const reload = async () => { D = await api('admin', { token }); hero(D.event, D.people.length); };
+  const reload = async () => { D = await A('admin', {}); hero(D.event, D.people.length); };
   const run = async (fn, okMsg) => {
     try { await fn(); await reload(); render(); if (okMsg) toast(okMsg); }
     catch (e) { dialog({ title: 'No se pudo', text: e.message, cancel: false }); }
@@ -404,7 +469,7 @@ async function viewAdmin(token) {
     cfgTimer = setTimeout(() => {
       if (!cfg.name.trim()) return saveState('El intercambio necesita un nombre.');
       const snap = structuredClone(cfg);
-      cfgChain = cfgChain.then(() => api('admin/config', { method: 'PUT', token, body: { config: snap } }))
+      cfgChain = cfgChain.then(() => A('admin/config', { method: 'PUT', body: { config: snap } }))
         .then(r => { D.event.config = r.config; saveState('Guardado'); })
         .catch(e => saveState('No se guardó: ' + e.message));
     }, ms);
@@ -434,7 +499,8 @@ async function viewAdmin(token) {
   function renderPeople() {
     const s = D.event.status, inv = inviteUrl(D.event.id);
     return `
-      ${isNew ? `<div class="note ok"><b>¡Intercambio creado!</b> Guarda tu enlace de organizador (está en la pestaña Evento). Ahora comparte la invitación.</div>` : ''}
+      ${claimBanner()}
+      ${isNew ? `<div class="note ok"><b>¡Intercambio creado!</b> ${token ? 'Guarda tu enlace de organizador (está en la pestaña Evento). ' : 'Quedó guardado en tu cuenta. '}Ahora comparte la invitación.</div>` : ''}
       <div class="grid2">
         <div class="panel accent">
           <b style="font-size:20px">Enlace de invitación</b>
@@ -454,14 +520,19 @@ async function viewAdmin(token) {
       ${D.people.length ? `<div class="plist" id="plist">${D.people.map(personCard).join('')}</div>` : '<div class="empty" style="margin-top:18px"><h3>Todavía no se anota nadie</h3><p class="mute">Comparte el enlace de invitación. Cada persona aparecerá aquí con su lista de deseos.</p></div>'}</div>`;
   }
   function bindPeople() {
+    const cl = $('#claim');
+    if (cl) cl.onclick = async () => {
+      try { await A('admin/claim', { method: 'POST' }); mine.drop(x => x.token === token); toast('Vinculado a tu cuenta'); location.replace(`/panel/${D.event.id}`); }
+      catch (err) { dialog({ title: 'No se pudo vincular', text: err.message, cancel: false }); }
+    };
     $('#inv-share').onclick = () => share(fill(cfg.msg, cfg, inviteUrl(D.event.id)));
     const tg = $('#inv-toggle');
-    if (tg) tg.onclick = () => run(() => api('admin/status', { method: 'PUT', token, body: { status: D.event.status === 'open' ? 'closed' : 'open' } }), D.event.status === 'open' ? 'Inscripciones cerradas' : 'Inscripciones abiertas');
+    if (tg) tg.onclick = () => run(() => A('admin/status', { method: 'PUT', body: { status: D.event.status === 'open' ? 'closed' : 'open' } }), D.event.status === 'open' ? 'Inscripciones cerradas' : 'Inscripciones abiertas');
     $('#add-p').onsubmit = async e => {
       e.preventDefault();
       const name = $('#add-name').value.trim(); if (!name) return;
       try {
-        const r = await api('admin/participants', { method: 'POST', token, body: { name, color: AVC[D.people.length % AVC.length] } });
+        const r = await A('admin/participants', { method: 'POST', body: { name, color: AVC[D.people.length % AVC.length] } });
         await reload(); render();
         dialog({ title: `${name} ya está anotado`, text: 'Mándale su enlace personal para que llene su lista y luego vea a quién le regala. No lo abras tú.', copyText: meUrl(r.token), cancel: false, ok: 'Listo' });
       } catch (err) { dialog({ title: 'No se pudo', text: err.message, cancel: false }); }
@@ -476,17 +547,17 @@ async function viewAdmin(token) {
         const o = b.dataset.o, ex = exclOf(id);
         const own = new Set(p.exclude || []);
         if (ex.has(o)) own.delete(o); else own.add(o);
-        return run(() => api(`admin/participants/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: { exclude: [...own] } }));
+        return run(() => A(`admin/participants/${encodeURIComponent(id)}`, { method: 'PATCH', body: { exclude: [...own] } }));
       }
       if (b.dataset.a === 'del') {
         const drawn = D.event.status === 'drawn';
         if (!(await dialog({ title: `¿Quitar a ${p.name}?`, text: drawn ? 'El sorteo ya se hizo: al quitarlo se deshace y tendrás que repetirlo.' : 'Se borra su lista de deseos y su enlace deja de funcionar.', ok: 'Quitar' }))) return;
-        return run(() => api(`admin/participants/${encodeURIComponent(id)}`, { method: 'DELETE', token }), 'Participante quitado');
+        return run(() => A(`admin/participants/${encodeURIComponent(id)}`, { method: 'DELETE' }), 'Participante quitado');
       }
       if (b.dataset.a === 'link') {
         if (!(await dialog({ title: `Nuevo enlace para ${p.name}`, text: 'Úsalo si perdió el suyo. El enlace anterior dejará de funcionar. Ojo: con este enlace se ve a quién le regala, así que mándaselo sin abrirlo.', ok: 'Generar enlace' }))) return;
         try {
-          const r = await api(`admin/participants/${encodeURIComponent(id)}/link`, { method: 'POST', token });
+          const r = await A(`admin/participants/${encodeURIComponent(id)}/link`, { method: 'POST' });
           dialog({ title: `Enlace de ${p.name}`, text: 'Cópialo y envíaselo.', copyText: meUrl(r.token), cancel: false, ok: 'Listo' });
         } catch (err) { dialog({ title: 'No se pudo', text: err.message, cancel: false }); }
       }
@@ -524,10 +595,10 @@ async function viewAdmin(token) {
         <div class="cc"><span class="small mute">Personalizado:</span>${cfg.custom.map((c, i) => `<input type="color" data-cc="${i}" value="${hex(c)}" aria-label="Color ${i + 1}">`).join('')}</div>
       </div>
 
-      <div class="sec"><h3>Tu enlace de organizador</h3>
+      ${token ? `<div class="sec"><h3>Tu enlace de organizador</h3>
         <p class="mute">Con él administras el intercambio desde cualquier dispositivo. Guárdalo y no lo compartas.</p>
         ${linkBox('adm-link', adminUrl(token), 'Enlace de organizador')}
-      </div>
+      </div>` : `<div class="sec"><h3>Tu cuenta</h3><p class="mute">Este intercambio está guardado en ${esc(SESSION.user?.email || 'tu cuenta de Google')}. Lo encuentras en «Mis intercambios».</p></div>`}
 
       <div class="sec"><h3>Eliminar intercambio</h3><p class="mute">Borra participantes, listas y sorteo. No se puede deshacer.</p><button type="button" class="danger" id="del-ev">Eliminar intercambio</button></div>`;
   }
@@ -565,7 +636,7 @@ async function viewAdmin(token) {
     $$('[data-cc]').forEach(el => { el.oninput = () => { cfg.custom[+el.dataset.cc] = el.value; cfg.palette = 'custom'; $$('#pals [data-pal]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.pal === 'custom'))); saveCfg(); }; });
     $('#del-ev').onclick = async () => {
       if (!(await dialog({ title: '¿Eliminar el intercambio?', text: `Se borra «${cfg.name}» con todos sus participantes y el sorteo. Los enlaces dejarán de funcionar.`, ok: 'Eliminar' }))) return;
-      try { await api('admin', { method: 'DELETE', token }); mine.drop(x => x.eventId === D.event.id); location.href = '/'; }
+      try { await A('admin', { method: 'DELETE' }); mine.drop(x => x.eventId === D.event.id); location.href = '/'; }
       catch (err) { dialog({ title: 'No se pudo', text: err.message, cancel: false }); }
     };
   }
@@ -606,14 +677,14 @@ async function viewAdmin(token) {
       if (!(await dialog({ title: '¿Hacer el sorteo?', text: 'Se cierran las inscripciones y cada participante podrá ver a quién le regala en su enlace.', ok: 'Sortear' }))) return;
       d.disabled = true;
       await cfgChain;
-      run(() => api('admin/draw', { method: 'POST', token }), '¡Sorteo hecho!');
+      run(() => A('admin/draw', { method: 'POST' }), '¡Sorteo hecho!');
     };
     const a = $('#ann');
     if (a) a.onclick = () => share($('#ann-t').content.textContent);
     const u = $('#undo');
     if (u) u.onclick = async () => {
       if (!(await dialog({ title: '¿Deshacer el sorteo?', text: 'Las asignaciones se borran y nadie verá su amigo secreto hasta que vuelvas a sortear (el resultado será distinto).', ok: 'Deshacer' }))) return;
-      run(() => api('admin/draw', { method: 'DELETE', token }), 'Sorteo deshecho');
+      run(() => A('admin/draw', { method: 'DELETE' }), 'Sorteo deshecho');
     };
   }
 
@@ -637,8 +708,10 @@ async function viewAdmin(token) {
 const path = location.pathname.replace(/\/+$/, '') || '/';
 const token = location.hash.slice(1);
 const inv = /^\/i\/([\w-]{6,32})$/.exec(path);
-if (path === '/') viewHome();
+const panel = /^\/panel\/([\w-]{6,32})$/.exec(path);
+if (path === '/') loadSession().then(viewHome);
 else if (inv) viewInvite(inv[1]);
 else if (path === '/yo') viewMe(token);
-else if (path === '/admin') viewAdmin(token);
+else if (path === '/admin') loadSession().then(() => viewAdmin({ token }));
+else if (panel) loadSession().then(() => viewAdmin({ eventId: panel[1] }));
 else fatal('Página no encontrada', 'Revisa el enlace.');
