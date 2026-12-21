@@ -24,10 +24,11 @@ a{color:inherit}
 .gbtn{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:99px;padding:10px 22px 10px 14px;font:600 16px/1 "Nunito Sans",system-ui,sans-serif;text-decoration:none;min-height:48px}
 .gbtn svg{width:20px;height:20px;flex:none}
 .evlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:14px}
-.evc{display:grid;gap:6px;text-decoration:none;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
-.evc .top{background:var(--e1);color:var(--eo);padding:16px 18px}
+.evc{display:grid;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.evc .top{display:block;text-decoration:none;background:var(--e1);color:var(--eo);padding:16px 18px;min-height:76px}
+.evc .top:hover b{text-decoration:underline}
 .evc .top b{display:block;font:800 22px/1.1 "Baloo 2",system-ui,sans-serif;overflow-wrap:anywhere}
-.evc .bot{padding:4px 18px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.evc .bot{padding:10px 12px 10px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:15px}
 .hero h1{font-size:clamp(36px,6vw,58px);font-weight:800;overflow-wrap:anywhere}
 .hero .meta{font-size:18px;opacity:.92;margin-top:10px;max-width:60ch}
 .figs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:22px}

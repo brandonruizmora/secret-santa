@@ -260,7 +260,7 @@ async function viewHome() {
   const card = e => {
     const p = e.palette === 'custom' ? (e.custom || []).map(hex) : (PALS[e.palette] || PALS.clasico)[1];
     const d = /^(\d{4})-(\d{2})-(\d{2})$/.test(e.date || '') ? dateText({ date: e.date }) : '';
-    return `<a class="evc" href="/panel/${esc(e.id)}" style="--e1:${p[0]};--eo:${lum(p[0]) > 0.45 ? '#1d1416' : '#fff'}"><div class="top"><b>${esc(e.name)}</b>${esc(d || 'Sin fecha')}</div><div class="bot"><span>${e.count} participante${e.count === 1 ? '' : 's'}</span><span>${esc(STATUS[e.status] || '')}</span></div></a>`;
+    return `<div class="evc" style="--e1:${p[0]};--eo:${lum(p[0]) > 0.45 ? '#1d1416' : '#fff'}"><a class="top" href="/panel/${esc(e.id)}"><b>${esc(e.name)}</b>${esc(d || 'Sin fecha')}</a><div class="bot"><span>${e.count} participante${e.count === 1 ? '' : 's'} · ${esc(STATUS[e.status] || '')}</span><button type="button" class="x danger" data-del="${esc(e.id)}" aria-label="Eliminar ${esc(e.name)}">Eliminar</button></div></div>`;
   };
   main(`
     <h2>${SESSION.user ? 'Mis intercambios' : 'Crea tu intercambio'}</h2>
@@ -272,6 +272,16 @@ async function viewHome() {
     ${events && events.length ? '' : steps}
     ${partList}
     ${SESSION.user ? `<div class="sec"><h3>Tu cuenta</h3><p class="mute small">Entraste como ${esc(SESSION.user.email)}. Al eliminar tu cuenta se borran todos tus intercambios, con sus participantes y listas de deseos.</p><button type="button" class="danger" id="del-acct">Eliminar mi cuenta</button></div>` : ''}`);
+  const list = $('.evlist');
+  if (list) list.onclick = async ev => {
+    const b = ev.target.closest('[data-del]'); if (!b) return;
+    const e = events.find(x => x.id === b.dataset.del); if (!e) return;
+    const ok = await dialog({ title: `¿Eliminar «${e.name}»?`, text: `Se borran ${e.count ? `sus ${e.count} participante${e.count === 1 ? '' : 's'}, sus listas de deseos` : 'su configuración'} y el sorteo. Los enlaces dejarán de funcionar. No se puede deshacer.`, ok: 'Eliminar' });
+    if (!ok) return;
+    b.disabled = true;
+    try { await api(`admin?event=${encodeURIComponent(e.id)}`, { method: 'DELETE' }); toast('Intercambio eliminado'); viewHome(); }
+    catch (err) { b.disabled = false; dialog({ title: 'No se pudo eliminar', text: err.message, cancel: false }); }
+  };
   const da = $('#del-acct');
   if (da) da.onclick = async () => {
     if (!(await dialog({ title: '¿Eliminar tu cuenta?', text: `Se borran ${events?.length || 0} intercambio(s) con todos sus participantes, listas y sorteos. Los enlaces dejarán de funcionar. No se puede deshacer.`, ok: 'Eliminar todo' }))) return;
