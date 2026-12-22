@@ -62,6 +62,13 @@ npm run deploy                            # aplica migraciones remotas y desplie
 
 Queda en `https://secret-santa.<tu-subdominio>.workers.dev`. Se puede añadir un dominio propio desde el panel.
 
+### Despliegue automático
+
+El Worker está conectado a este repositorio con Workers Builds: cada `git push` a `main`
+ejecuta `npm test` y, si pasa, `npm run deploy` (migraciones D1 remotas + publicación).
+Las builds de otras ramas están desactivadas porque compartirían la base de datos de producción.
+El avance se ve en el panel de Cloudflare, en *Workers & Pages → secret-santa → Deployments*.
+
 ## Estructura
 
 ```
